@@ -68,3 +68,4 @@ node scripts/make-public.mjs <もとの news.json> news.json
 - 要点・解説・サムネイルは Claude が作っています。事実関係は元記事で確認してください
 - 検索エンジンには載らない設定（`noindex` と `robots.txt`）にしています。載せたい場合は、`index.html` の `robots` の行と `robots.txt` を外します
 - 既読・保存・文字サイズは、見ているブラウザの中だけに残ります
+- 動きは [Motion](https://motion.dev/)（版 15.0.3）を jsDelivr から読み込んで付けています。読み込めないときや、端末が「視差効果を減らす」設定のときは、動きなしでそのまま使えます

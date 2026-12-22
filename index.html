@@ -30,6 +30,8 @@
   --ok:light-dark(#197a4b,#6fcf97);
   --fz:17px;
   --ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.56,.64,1);
+  /* ばねの動き。Motion を読み込めたら、本物のばねの曲線に置き換わる。1は落ち着いた動き、2は弾む動き */
+  --d1:.42s;--e1:cubic-bezier(.2,.8,.2,1);--d2:.5s;--e2:cubic-bezier(.34,1.56,.64,1);
   --display:"Newsreader",Georgia,"Times New Roman",serif;
   --body:"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif;
 }
@@ -47,15 +49,25 @@ h1,h2,h3{text-wrap:balance;line-break:strict;word-break:auto-phrase}
 .band{background:#000;color:#f4f5f7;--paper:#000;--ink:#f4f5f7;--sub:#b4bac5;--line:#2c313b;--soft:#17191f;--acc:#9db7f9;--on:#0b0d12;--hot:#ff9a62}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px #ffd43d}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
-/* 画面の切り替え：記事は右から、戻るときは左から。サムネとタブのピルは位置を引き継いで動く */
+/* 画面の切り替え：記事は右から、戻るときは左から。上の帯、タブ、サムネ、下のバーは位置を引き継いで、ばねで動く */
 ::view-transition-old(root){animation:vo .22s var(--ease) both}
-::view-transition-new(root){animation:vi .34s var(--ease) both}
+::view-transition-new(root){animation:vi var(--d1) var(--e1) both}
 :root[data-dir=back]::view-transition-old(root){animation-name:vob}
 :root[data-dir=back]::view-transition-new(root){animation-name:vib}
-::view-transition-group(thumb),::view-transition-group(pill){animation-duration:.42s;animation-timing-function:var(--ease)}
+:root[data-dir=none]::view-transition-old(root){animation:vfo .16s linear both}
+:root[data-dir=none]::view-transition-new(root){animation:vfi .2s linear both}
+::view-transition-group(*){animation-duration:var(--d1);animation-timing-function:var(--e1)}
+::view-transition-group(pill){animation-duration:var(--d2);animation-timing-function:var(--e2)}
+::view-transition-old(thumb),::view-transition-new(thumb){height:100%;object-fit:cover}
+::view-transition-new(bar):only-child{animation:barin var(--d1) var(--e1) both}
+::view-transition-old(bar):only-child{animation:barout .2s var(--ease) both}
+/* 絞り込みのときだけ、行に名前を付けて並び替えを動かす */
+:root.flip .row{view-transition-name:var(--vn)}
 @keyframes vo{to{opacity:0;transform:translateX(-24px)}}@keyframes vi{from{opacity:0;transform:translateX(32px)}}
 @keyframes vob{to{opacity:0;transform:translateX(24px)}}@keyframes vib{from{opacity:0;transform:translateX(-32px)}}
-@keyframes up{from{opacity:0;transform:translateY(14px)}}
+@keyframes vfo{to{opacity:0}}@keyframes vfi{from{opacity:0}}
+@media print{#hero *,#main *{opacity:1!important;transform:none!important;filter:none!important}}
+@keyframes barin{from{transform:translateY(100%)}}@keyframes barout{to{transform:translateY(100%)}}
 @keyframes pop{40%{transform:scale(1.35)}}
 </style>
 </head>
@@ -64,10 +76,10 @@ h1,h2,h3{text-wrap:balance;line-break:strict;word-break:auto-phrase}
 .mast .wrap{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-block:14px 0}
 .name{font:italic 600 clamp(21px,6vw,27px)/1.1 var(--display);letter-spacing:0;white-space:nowrap}
 .name i{font-style:inherit;display:inline-block}
-.intro .name i{animation:up .6s var(--ease) both;animation-delay:calc(var(--k)*22ms)}
+.n{display:inline-block;font-variant-numeric:tabular-nums}.n i{display:inline-block;font-style:normal}
 .date{margin:0;font-size:13px;line-height:1.4;color:var(--sub);text-align:right}
 .date span{display:inline-block;margin-left:8px}
-.nav{position:sticky;top:0;z-index:20}
+.nav{position:sticky;top:0;z-index:20;view-transition-name:nav}.top{view-transition-name:mast}
 .tabs{display:flex;overflow-x:auto;scrollbar-width:none;margin-inline:-8px}
 .tabs::-webkit-scrollbar{display:none}
 .tabs a{flex:none;display:flex;align-items:center;min-height:48px;padding:0 2px;font-weight:700;font-size:15px;color:var(--sub)}
@@ -78,8 +90,6 @@ h1,h2,h3{text-wrap:balance;line-break:strict;word-break:auto-phrase}
 .tabs small{font-size:13px;font-variant-numeric:tabular-nums;opacity:.75}
 .rail{display:flex;gap:3px;padding-bottom:10px}
 .rail i{flex:1;height:4px;border-radius:2px;background:#3a3f4a;transition:background .5s;transform-origin:0 50%}
-.intro .rail i{animation:grow .5s var(--ease) both;animation-delay:calc(200ms + var(--k)*18ms)}
-@keyframes grow{from{transform:scaleX(0)}}
 .rail i.r{background:#fff}.rail i.c{background:var(--hot)}.rail i.g{margin-left:6px}
 .rail.fin i{animation:fin .7s ease both;animation-delay:calc(var(--k)*28ms)}
 @keyframes fin{45%{background:var(--hot);transform:scaleY(2.4)}}
@@ -88,7 +98,7 @@ h1,h2,h3{text-wrap:balance;line-break:strict;word-break:auto-phrase}
 .brief p b{display:block;font-size:17px;color:var(--ink)}
 .brief>.ic{width:34px;height:34px;color:#6fcf97}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 18px;border-radius:999px;font-weight:700;font-size:15px;background:var(--acc);color:var(--on);white-space:nowrap;transition:box-shadow .3s var(--ease),transform .15s}
-.btn:hover{box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 28%,transparent)}.btn:active,.nx:active,.pv:active{transform:scale(.97)}
+.btn:hover{box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 28%,transparent)}html:not(.m) .btn:active,html:not(.m) .nx:active,html:not(.m) .pv:active{transform:scale(.97)}.m .btn{transition:box-shadow .3s var(--ease)}
 .lb{display:inline-grid;overflow:hidden;line-height:1.5}.lb>span,.lb::after{grid-area:1/1;transition:transform .34s var(--ease)}
 .lb::after{content:attr(data-t);transform:translateY(110%)}
 a:hover>.lb>span,button:hover>.lb>span{transform:translateY(-110%)}a:hover>.lb::after,button:hover>.lb::after{transform:none}
@@ -98,7 +108,7 @@ html:not(.has-tts) .tts{display:none}
 .l2,.speaking .l1{display:none}.speaking .l2{display:inline}
 @media(max-width:560px){.brief .tts{width:46px;padding:0}.brief .tts>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 </style>
-<div class="band"><header class="mast"><div class="wrap"><a class="name" href="#top" id="name" aria-label="N Picks">N Picks</a><p class="date" id="date"></p></div></header></div>
+<div class="band top"><header class="mast"><div class="wrap"><a class="name" href="#top" id="name" aria-label="N Picks">N Picks</a><p class="date" id="date"></p></div></header></div>
 <nav class="band nav" aria-label="セクション"><div class="wrap"><div class="tabs" id="tabs"></div><div class="rail" id="rail" role="img"></div></div></nav>
 <style>
 .th{position:relative;display:grid;place-items:center;overflow:hidden;aspect-ratio:16/10;border-radius:10px;background:var(--c,#3a3f4a);color:#fff}
@@ -107,9 +117,6 @@ html:not(.has-tts) .tts{display:none}
 a.row:hover .th img,a.hero:hover .th img{transform:scale(1.06)}
 .hero .th img,.art>.th img{animation:kb 16s ease-in-out infinite alternate}
 @keyframes kb{to{transform:scale(1.09) translate(-2.5%,-1.5%)}}
-.intro .hero .th{animation:wipe .9s var(--ease) both .15s}.intro .hero h2,.intro .hero .kick,.intro .hero .ld,.intro .hero .tz{animation:up .7s var(--ease) both}
-.intro .hero .kick{animation-delay:.35s}.intro .hero h2{animation-delay:.45s}.intro .hero .ld{animation-delay:.58s}.intro .hero .tz{animation-delay:.68s}
-@keyframes wipe{from{clip-path:inset(0 100% 0 0 round 10px)}to{clip-path:inset(0 0 0 0 round 10px)}}
 .th.vt{view-transition-name:thumb}
 .sk{border-radius:10px;background:linear-gradient(100deg,var(--soft) 30%,color-mix(in srgb,var(--soft),var(--ink) 7%) 50%,var(--soft) 70%) 0 0/300% 100%;animation:shim 1.3s linear infinite}
 @keyframes shim{to{background-position:-150% 0}}
@@ -163,9 +170,7 @@ main{padding-block:4px 72px}
 .burst{position:relative;display:grid;place-items:center}.burst>.ic{width:34px;height:34px;color:var(--ok);animation:pop .6s var(--spring)}
 .burst i{position:absolute;width:4px;height:12px;border-radius:2px;background:var(--c);opacity:0;animation:fly .9s var(--ease) both;animation-delay:.1s}
 @keyframes fly{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(-46px)}}
-.nav::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--hot);transform:scaleX(0);transform-origin:0 50%}
-@supports (animation-timeline:scroll()){:root[data-view=art] .nav::after{animation:grow2 linear both;animation-timeline:scroll(root)}}
-@keyframes grow2{to{transform:scaleX(1)}}
+.nav::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--hot);transform:scaleX(var(--p,0));transform-origin:0 50%}
 .foot{margin:28px 0 0;font-size:13px;color:var(--sub)}
 </style>
 <style>
@@ -178,7 +183,6 @@ main{padding-block:4px 72px}
 @media(max-width:480px){.tool.nl span{display:none}}
 .art h1{margin:10px 0 18px;font-size:clamp(24px,4.2vw,34px);line-height:1.4;font-weight:900}
 .art>.th{aspect-ratio:16/9;margin-bottom:26px}
-.enter .art>section,.enter .art>.act,.enter .art>.gl,.enter .art>.go{animation:up .5s var(--ease) both}.enter .art>section{animation-delay:.08s}.enter .art>.view{animation-delay:.16s}.enter .art>.act{animation-delay:.24s}.enter .art>.gl,.enter .art>.go{animation-delay:.3s}
 .h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:15px;line-height:1.5;font-weight:900}
 .h small{display:block;font-size:13px;font-weight:400;color:var(--sub)}
 .lines{margin:0;padding:0;list-style:none}
@@ -200,7 +204,7 @@ main{padding-block:4px 72px}
 .gl p{margin:4px 0 0;font-size:15px;color:var(--sub)}
 .go{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:28px;padding:16px 4px;border-block:1px solid var(--line);font-size:14px;color:var(--sub)}
 .go b{display:block;font-size:16px}
-.bar{position:fixed;inset:auto 0 0 0;z-index:30;background:var(--paper);border-top:1px solid var(--line)}
+.bar{position:fixed;inset:auto 0 0 0;z-index:30;background:var(--paper);border-top:1px solid var(--line);view-transition-name:bar}
 .bar .wrap{display:flex;gap:10px;max-width:752px;padding-block:8px}
 .pv{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line)}
 .pv[aria-disabled=true]{opacity:.3;pointer-events:none}
@@ -209,7 +213,7 @@ main{padding-block:4px 72px}
 .nx small{display:block;font-size:13px;opacity:.85}
 .nx b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .toast{position:fixed;left:50%;bottom:84px;translate:-50% 0;z-index:40;padding:10px 18px;border-radius:999px;background:var(--ink);color:var(--paper);font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s}
-.toast{translate:-50% 16px;transition:opacity .25s,translate .35s var(--spring)}.toast.on{opacity:1;translate:-50% 0}
+.toast{translate:-50% 16px;transition:opacity .25s,translate var(--d2) var(--e2)}.toast.on{opacity:1;translate:-50% 0}
 .bump .ic{animation:pop .4s var(--spring)}
 </style>
 <main class="wrap" id="main" aria-busy="true"><div style="display:grid;gap:14px;padding-top:28px" aria-label="今朝のニュースを読み込んでいます"><div class="sk" style="height:22px;width:40%"></div><div class="sk" style="aspect-ratio:16/7"></div><div class="sk" style="height:18px;width:85%"></div><div class="sk" style="height:18px;width:60%"></div></div></main>
@@ -220,9 +224,20 @@ main{padding-block:4px 72px}
 {
 const $=s=>document.querySelector(s);
 const root=document.documentElement;
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+// 動きは Motion（motion.dev）で付ける。読み込めないときや、端末が「視差効果を減らす」設定のときは、動きなしでそのまま使える
+let M=null;
+const MP=RM.matches?Promise.resolve(null):import('https://cdn.jsdelivr.net/npm/motion@15.0.3/+esm').catch(()=>null);
+MP.then(m=>{
+  if(!m||!m.animate||!m.stagger)return;
+  M=m;root.classList.add('m');
+  // Motion のばねを CSS の曲線にして、画面の切り替えやトーストにも同じ動きを使う
+  try{for(const [k,d,b] of [[1,.4,.1],[2,.36,.4]]){const [t,...e]=String(m.spring(d,b)).split(' ');if(/^[\d.]+m?s$/.test(t)&&e.length){root.style.setProperty('--d'+k,t);root.style.setProperty('--e'+k,e.join(' '))}}}catch(e){}
+});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ic=n=>`<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const lb=t=>`<span class="lb" data-t="${t}"><span>${t}</span></span>`;
+const num=(k,n)=>`<span class="n" data-k="${k}" data-n="${n}">${n}</span>`;
 const R=[['jp','日本'],['vn','ベトナム'],['sea','東南アジア'],['world','世界']];
 const RN=Object.fromEntries(R);
 const TAG={'フードデリバリー':['#d9480f','moped_package'],'経済':['#1c4fd8','trending_up'],'マーケ':['#7b2cbf','campaign'],'AI':['#0b8a6f','smart_toy'],'規制':['#4a5568','gavel'],'ファッション':['#c2185b','checkroom'],'消費':['#c77700','shopping_bag'],'スタートアップ':['#3b47c4','rocket_launch'],'デザイン':['#e0561f','palette'],'生活':['#2b8a3e','home'],'テック':['#0b6fa4','memory']};
@@ -257,11 +272,13 @@ function ingest(d){
 
 const th=a=>{const [c,i]=TAG[a.tag]||['#3a3f4a','newspaper'];const s=a.img||thumbs[a.url];
   return `<div class="th" data-u="${esc(a.url)}" style="--c:${c}">${ic(i)}${s&&/^<svg[\s>]/.test(s)?`<img alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}">`:''}</div>`};
-function paint(){document.querySelectorAll('.th[data-u]').forEach(e=>{const s=thumbs[e.dataset.u];if(s&&/^<svg[\s>]/.test(s)&&!e.querySelector('img')){const i=new Image();i.alt='';i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);e.append(i)}})}
+function paint(){document.querySelectorAll('.th[data-u]').forEach(e=>{const s=thumbs[e.dataset.u];if(s&&/^<svg[\s>]/.test(s)&&!e.querySelector('img')){const i=new Image();i.alt='';i.onerror=()=>i.remove();
+  if(M){i.style.opacity='0';const c=()=>{i.style.opacity=''};i.onload=()=>{try{fin(M.animate(i,{opacity:[0,1]},{duration:.5,ease:'easeOut'}),c)}catch(e){c()}}}
+  i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);e.append(i)}})}
 const kick=(a,reg,open)=>`<div class="kick">${picks.includes(a)?'<span class="must">必読</span>':''}${a.lv===3?`<span class="pill">${ic('bolt')}注目</span>`:''}${a.add?`<span class="new">${addLb()}</span>`:''}${reg&&a.rn?`<span>${esc(a.rn)}</span>`:''}<b>${esc(a.tag||'')}</b><span>${esc(a.src||'')}</span><span>${a.min}分</span>${read[a.id]&&!open?`<span>${ic('check')}既読</span>`:''}</div>`;
 const addLb=()=>{const m=String(meta.edition||'').match(/\d{1,2}:\d{2}/);return (m?m[0]:'')+'追加'};
 const tz=a=>{const n=a.x&&(a.x.j||a.x.i);return n?`<p class="tz">${ic('lightbulb')}<span>${esc(n)}</span></p>`:''};
-const row=(a,reg)=>`<a class="row${read[a.id]?' rd':''}" href="#a-${a.id}"><div>${kick(a,reg)}<h3>${esc(a.t)}</h3>${tz(a)}</div>${th(a)}</a>`;
+const row=(a,reg)=>`<a class="row${read[a.id]?' rd':''}" href="#a-${a.id}" style="--vn:r-${a.id}"><div>${kick(a,reg)}<h3>${esc(a.t)}</h3>${tz(a)}</div>${th(a)}</a>`;
 const ck=(a,pre)=>`<input class="ck" type="checkbox" id="${pre}${a.id}" data-id="${a.id}"${done[a.id]?' checked':''}>`;
 const listen=(id,label)=>`<button class="tts ${id==='all'?'btn q':'tool'}" data-act="listen" data-id="${id}">${ic('headphones')}<span><span class="l1">${label}</span><span class="l2">止める</span></span></button>`;
 const foot='<p class="foot">要点、解説、サムネイルはClaudeが作っています。事実関係は元記事で確認してください。既読と保存は、このブラウザの中だけに残ります。</p>';
@@ -271,7 +288,7 @@ function markRead(a){if(!byId[a.id]||read[a.id])return;read[a.id]=ed;S.set('read
 
 function chrome(cur,curId){
   const un=k=>all.filter(a=>a.r===k&&!read[a.id]).length;
-  $('#tabs').innerHTML=[['top','トップ'],...R,['saved','保存']].map(([k,n])=>{const c=RN[k]?un(k):k==='saved'?saved.length:0;return `<a href="#${k}"${k===cur?' aria-current="page"':''} aria-label="${n}${c?`、${RN[k]?'未読':''}${c}本`:''}"><span>${n}${c?`<small>${c}</small>`:''}</span></a>`}).join('');
+  $('#tabs').innerHTML=[['top','トップ'],...R,['saved','保存']].map(([k,n])=>{const c=RN[k]?un(k):k==='saved'?saved.length:0;return `<a href="#${k}"${k===cur?' aria-current="page"':''} aria-label="${n}${c?`、${RN[k]?'未読':''}${c}本`:''}"><span>${n}${c?`<small class="n" data-k="t:${k}" data-n="${c}">${c}</small>`:''}</span></a>`}).join('');
   let g='';
   $('#rail').innerHTML=queue.map((a,i)=>{const grp=i<picks.length?'p':a.r;const cls=(a.id===curId?'c':read[a.id]?'r':'')+(i&&grp!==g?' g':'');g=grp;return `<i class="${cls}" style="--k:${i}"></i>`}).join('');
   $('#rail').classList.toggle('fin',justDone);justDone=false;
@@ -285,7 +302,7 @@ function brief(show){
   const un=queue.filter(a=>!read[a.id]),stale=ed<ymd(new Date()),sub=stale?`${dateLabel}の朝刊です。今朝の版はまだ届いていません`:`${dateLabel}の朝刊`;
   if(!un.length){const n=streak();el.innerHTML=`<p><b>${stale?'':'今朝の'}${queue.length}本を読み終えました</b>${n>1&&!stale?`${n}日続けて読み切っています`:sub}</p>${burst()}`;return}
   const mins=Math.max(1,Math.round(un.reduce((s,a)=>s+a.len,0)/500)),fresh=un.length===queue.length;
-  el.innerHTML=`<p><b>${fresh?`${stale?'':'今朝は'}${queue.length}本、約${mins}分`:`あと${un.length}本、約${mins}分`}</b>${sub}</p>${listen('all','聞く')}<a class="btn" href="#a-${un[0].id}">${lb(fresh?'読みはじめる':'続きから読む')}${ic('arrow_forward')}</a>`;
+  el.innerHTML=`<p><b>${fresh?`${stale?'':'今朝は'}${num('b:n',queue.length)}本、約${num('b:m',mins)}分`:`あと${num('b:n',un.length)}本、約${num('b:m',mins)}分`}</b>${sub}</p>${listen('all','聞く')}<a class="btn" href="#a-${un[0].id}">${lb(fresh?'読みはじめる':'続きから読む')}${ic('arrow_forward')}</a>`;
 }
 
 function home(){
@@ -335,8 +352,110 @@ ${a.g&&a.g.w?`<aside class="gl"><h3>${ic('menu_book')}用語メモ</h3><strong>$
   bar.innerHTML=`<div class="wrap"><a class="pv" href="#a-${p?p.id:a.id}" aria-label="前の記事"${p?'':' aria-disabled="true"'}>${ic('arrow_back')}</a>${n?`<a class="nx" href="#a-${n.id}"><span><small>次の記事 ${i+2} / ${queue.length}</small><b>${esc(n.t)}</b></span>${ic('arrow_forward')}</a>`:`<a class="nx" href="#top"><span><small>${queue.length} / ${queue.length}</small><b>${queue.every(x=>read[x.id])?'読み終えました。トップに戻る':'トップに戻る'}</b></span>${ic('check')}</a>`}</div>`;
 }
 
+// ここから動き。どれも飾りなので、失敗しても中身は必ず見える状態に戻す
+const EXPO=[.16,1,.3,1];
+let io=null,stopScroll=null,railPrev=null,intro=false,pressed=null;
+const nums={};
+const fin=(c,fn)=>{try{Promise.resolve(c&&(c.finished||c)).then(fn,fn)}catch(e){fn()}};
+// 下からふわっと出す。複数あれば少しずつずらす
+function rise(els,o={}){
+  els=[...els].filter(Boolean);if(!M||!els.length)return;
+  for(const e of els)e.style.opacity='0';
+  const kf={opacity:[0,1],y:[o.y??16,0]};if(o.blur)kf.filter=['blur(8px)','blur(0px)'];
+  let ok=false;const clear=()=>{if(ok)return;ok=true;for(const e of els){e.style.opacity='';e.style.transform='';e.style.filter=''}};
+  try{fin(M.animate(els,kf,{...(o.spring?{type:'spring',visualDuration:.4,bounce:.5}:{duration:.7,ease:EXPO}),delay:M.stagger(o.gap??.06,{startDelay:o.delay??0})}),clear)}catch(e){clear()}
+  setTimeout(clear,5000);
+}
+// 画面に入ってきたものから順に出す
+function watch(els,delay){
+  els=[...els];if(!M||!els.length||!('IntersectionObserver' in window))return;
+  for(const e of els)e.style.opacity='0';
+  let d=delay||0;
+  const o=io=new IntersectionObserver(en=>{const v=en.filter(x=>x.isIntersecting).map(x=>x.target);if(!v.length)return;for(const e of v)o.unobserve(e);rise(v,{gap:.045,y:20,delay:d});d=0});
+  for(const e of els)o.observe(e);
+}
+// 最初の1回だけ：題字が1文字ずつ跳ね、進捗レールが左から伸び、トップ記事が開く
+function introChrome(){
+  rise(document.querySelectorAll('#name i'),{y:14,gap:.04,spring:1});
+  rise([$('#date')],{y:0,delay:.3});
+  rise(document.querySelectorAll('#tabs a'),{y:-8,gap:.04,delay:.15});
+  const s=[...$('#rail').children];if(!s.length)return;
+  for(const e of s)e.style.transform='scaleX(0)';
+  const c=()=>{for(const e of s)e.style.transform=''};
+  try{fin(M.animate(s,{scaleX:[0,1]},{duration:.6,ease:EXPO,delay:M.stagger(.02,{startDelay:.3})}),c)}catch(e){c()}
+  setTimeout(c,4000);
+}
+function introHero(){
+  const t=$('#hero .hero .th');
+  if(t){const a='inset(0% 100% 0% 0% round 10px)',b='inset(0% 0% 0% 0% round 10px)';t.style.clipPath=a;const c=()=>{t.style.clipPath=''};
+    try{fin(M.animate(t,{clipPath:[a,b]},{duration:1,ease:EXPO,delay:.15}),c)}catch(e){c()}
+    setTimeout(c,4000)}
+  rise([$('#brief')],{delay:.25,y:10});
+  rise(document.querySelectorAll('#hero .hero .kick,#hero .hero h2,#hero .hero .ld,#hero .hero .tz'),{delay:.35,gap:.09,blur:1});
+}
+// 数字：最初は0から数え上がり、あとは変わった桁だけが転がる
+function countUp(el,to){
+  el.textContent='0';const c=()=>{if(el.isConnected)el.textContent=to};
+  try{fin(M.animate(0,to,{duration:1.1,ease:EXPO,delay:.4,onUpdate:v=>{if(el.isConnected)el.textContent=Math.round(v)}}),c)}catch(e){c()}
+  setTimeout(c,3000);
+}
+function roll(el,from,to){
+  const s=String(to),p=String(from).padStart(s.length);
+  el.innerHTML=[...s].map((c,i)=>`<i${c!==p[p.length-s.length+i]?' class="ch"':''}>${c}</i>`).join('');
+  const ch=[...el.querySelectorAll('.ch')],c=()=>{if(el.isConnected)el.textContent=s};
+  if(!ch.length){c();return}
+  for(const e of ch)e.style.opacity='0';
+  try{fin(M.animate(ch,{opacity:[0,1],y:[to<from?-12:12,0]},{type:'spring',visualDuration:.3,bounce:.5,delay:M.stagger(.06,{startDelay:.3})}),c)}catch(e){c()}
+  setTimeout(c,3000);
+}
+function ticks(){
+  document.querySelectorAll('.n[data-k]').forEach(el=>{
+    const k=el.dataset.k,to=+el.dataset.n,from=nums[k];nums[k]=to;
+    if(!M||from===to)return;
+    if(from==null){if(!intro)rise([el],{y:6,spring:1});else if(k[0]==='b')countUp(el,to);return}
+    roll(el,from,to)});
+}
+// 読んだ記事のぶんだけ、レールの目盛りが弾んで点く
+function railPop(){
+  const cur={};
+  [...$('#rail').children].forEach((el,i)=>{const a=queue[i];if(!a)return;
+    const c=el.classList.contains('c')?'c':el.classList.contains('r')?'r':'';cur[a.id]=c;
+    if(M&&railPrev&&c&&railPrev[a.id]!==c)try{M.animate(el,{scaleY:[3.2,1]},{type:'spring',visualDuration:.35,bounce:.55,delay:.25})}catch(e){}});
+  railPrev=cur;
+}
+function after(keep,isA,wasA){
+  const nav=$('.nav');
+  if(stopScroll){try{stopScroll()}catch(e){}stopScroll=null}
+  nav.style.setProperty('--p','0');
+  ticks();railPop();
+  if(!M)return;
+  // 記事を読み進めたぶんだけ、タブの下の線が伸びる
+  if(isA)try{stopScroll=M.scroll(p=>nav.style.setProperty('--p',p))}catch(e){}
+  if(keep)return;
+  if(intro)introChrome();
+  if(isA){rise(document.querySelectorAll('.art .lines li'),{delay:.15,gap:.08,y:12});rise(document.querySelectorAll('.art .srcl,.art>.view,.art>.gl,.art>.go'),{delay:.35,gap:.08});return}
+  if(intro)introHero();
+  // 記事から戻ったときは待たせない。最初と、タブを切り替えたときだけ順に出す
+  if(intro||!wasA)watch(document.querySelectorAll('#hero .rows .row,#main .pgh,#main .chips,#main .sh,#main .row,#main .end,#main .empty,#main .foot'),intro?.45:0);
+}
+// 絞り込み：残る行は新しい位置へ動き、消える行は薄れる
+function flip(){
+  if(!document.startViewTransition||RM.matches||!loaded){render(true);return}
+  root.dataset.dir='none';root.classList.add('flip');
+  document.startViewTransition(()=>render(true)).finished.finally(()=>root.classList.remove('flip'));
+}
+// 押したら少し沈み、離すと弾んで戻る
+addEventListener('pointerdown',e=>{
+  if(!M||e.button||!e.target.closest)return;
+  const t=e.target.closest('.btn,.nx,.pv,.tool,.chip,.row,.hero,.go,.tabs a');if(!t)return;
+  pressed=t.matches('.tabs a')?t.firstElementChild:t;
+  try{M.animate(pressed,{scale:t.matches('.row,.hero,.go')?.985:.94},{type:'spring',stiffness:700,damping:36})}catch(e){}
+},{passive:true});
+const release=()=>{if(!pressed||!M)return;const p=pressed;pressed=null;try{M.animate(p,{scale:1},{type:'spring',stiffness:420,damping:13})}catch(e){}};
+addEventListener('pointerup',release);addEventListener('pointercancel',release);
+$('#name').addEventListener('click',()=>{if(M)try{M.animate('#name i',{y:[-8,0]},{type:'spring',visualDuration:.3,bounce:.6,delay:M.stagger(.035)})}catch(e){}});
+
 let vtUrl='';
-const RM=matchMedia('(prefers-reduced-motion: reduce)');
 function go(keep){
   if(keep||!document.startViewTransition||RM.matches||!loaded){render(keep);return}
   const h=location.hash.slice(1)||'top',was=prev,toA=h.startsWith('a-'),fromA=was.startsWith('a-');
@@ -351,7 +470,7 @@ function go(keep){
 }
 function route(keep){go(keep)}
 function render(keep){
-  const h=location.hash.slice(1)||'top',isA=h.startsWith('a-');root.dataset.view=isA?'art':'list';root.classList.toggle('enter',!keep);
+  const h=location.hash.slice(1)||'top',isA=h.startsWith('a-');root.dataset.view=isA?'art':'list';if(io){io.disconnect();io=null}const wasA=prev.startsWith('a-');
   if(!keep&&prev&&!prev.startsWith('a-'))pos[prev]=scrollY;
   let cur='top',curId='';
   if(isA){const id=h.slice(2),a=findArt(id);if(!a){location.replace('#top');return}article(a);cur=byId[id]?a.r:'saved';curId=id}
@@ -359,6 +478,7 @@ function render(keep){
   brief(!isA&&cur!=='saved');chrome(cur,curId);
   if(!keep)scrollTo(0,!isA&&prev.startsWith('a-')&&pos[cur]!=null?pos[cur]:0);
   prev=isA?h:cur;
+  after(keep,isA,wasA);
 }
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),1800)}
 function rerender(){if(!loaded)return;const f=document.activeElement&&document.activeElement.id;route(true);if(f){const e=document.getElementById(f);if(e)e.focus()}}
@@ -383,7 +503,7 @@ function shareText(a){return [`【${a.t}】`,...linesOf(a).map(l=>'・'+l+'。')
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const act=b.dataset.act,id=b.dataset.id;
-  if(act==='flt'){flt=b.dataset.v;route(true)}
+  if(act==='flt'){flt=b.dataset.v;flip()}
   else if(act==='fs'){root.dataset.fs=root.dataset.fs==='l'?'m':'l';S.set('fs',root.dataset.fs);b.setAttribute('aria-pressed',root.dataset.fs==='l')}
   else if(act==='save'){const i=saved.findIndex(x=>hid(x.url)===id);
     if(i>=0){saved.splice(i,1);toast('保存を外しました')}
@@ -408,8 +528,10 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#a-"]')
 async function load(){
   try{const r=await fetch('news.json',{cache:'no-store'});if(!r.ok)throw 0;ingest(await r.json())}
   catch(e){$('#main').innerHTML=`<div class="empty"><p>今朝のニュースを読み込めませんでした。通信の状態を確かめて、もう一度読み込んでください。</p><button class="btn" data-act="reload">${ic('refresh')}もう一度読み込む</button></div>`;return}
-  const nm=$('#name');nm.innerHTML=[...nm.textContent].map((c,i)=>c===' '?' ':`<i aria-hidden="true" style="--k:${i}">${esc(c)}</i>`).join('');
-  root.classList.add('intro');route();loaded=true;setTimeout(()=>root.classList.remove('intro'),1800);$('#main').removeAttribute('aria-busy');
+  const nm=$('#name');if(!nm.firstElementChild)nm.innerHTML=[...nm.textContent].map(c=>c===' '?' ':`<i aria-hidden="true">${esc(c)}</i>`).join('');
+  // Motion を少しだけ待つ。間に合わなければ、最初の演出なしで表示する
+  await Promise.race([MP,new Promise(r=>setTimeout(r,1500))]);
+  intro=!!M;route();intro=false;loaded=true;$('#main').removeAttribute('aria-busy');
   fetch('thumbs.json',{cache:'no-store'}).then(r=>r.ok?r.json():[]).then(t=>{for(const x of t||[])if(x&&x.u&&x.svg&&!thumbs[x.u])thumbs[x.u]=x.svg;paint()}).catch(()=>{});
 }
 load();
