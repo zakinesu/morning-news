@@ -1,0 +1,37 @@
+# main に入った内容を確かめて、GitHub Pages に公開する
+name: サイトを公開する
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: ニュースのデータを確かめる
+        run: node scripts/validate.mjs
+      - name: 公開するファイルをまとめる
+        run: |
+          mkdir _site
+          cp index.html news.json thumbs.json favicon.svg robots.txt _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

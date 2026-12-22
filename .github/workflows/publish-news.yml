@@ -1,0 +1,50 @@
+# Claude の定期タスクが claude/ ではじまるブランチに置いた news.json と thumbs.json を、
+# 確かめたうえで main に入れ、サイトを公開しなおす。
+# main に入るのはこの2つのデータファイルだけで、ページ本体やワークフローは変わらない。
+name: 朝刊のデータを取り込む
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: [news.json, thumbs.json]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: publish-news
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          path: main
+      - uses: actions/checkout@v5
+        with:
+          path: incoming
+      - name: データを確かめる（確かめる側のスクリプトは main のもの）
+        run: node main/scripts/validate.mjs incoming
+      - name: main に入れる
+        id: commit
+        working-directory: main
+        run: |
+          cp ../incoming/news.json ../incoming/thumbs.json .
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "朝刊を更新 $(node -p "JSON.parse(require('fs').readFileSync('news.json','utf8')).find(x=>x&&x.meta).updated")"
+          git push origin main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: サイトを公開しなおす
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"
